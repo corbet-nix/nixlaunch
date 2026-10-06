@@ -15,7 +15,8 @@
     # the compositor's: the exclusive-keyboard workaround in main.rs exists because of sway-fork
     # `arrange_layers` semantics, and the resize storm the check guards against was driven by how
     # `enter-monitor` is delivered. Testing against a sibling implementation would test the wrong one.
-    nixscroll.url = "github:corbet-nix/nixscroll-corbet-ch";
+    nixscroll.url = "git+https://git.corbet.ch/corbet-nix/nixscroll-corbet-ch.git?allRefs=1";
+    nixscroll.inputs.nixhost.url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git?allRefs=1";
   };
 
   outputs = { self, nixpkgs, nixscroll }:
