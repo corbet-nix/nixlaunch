@@ -26,7 +26,12 @@
 # echoing a fixed string in a test. "What programs exist on a machine" is a question that already
 # has owners elsewhere, and a launcher growing a second answer to it would be the wrong place for
 # that argument to live.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixlaunch;
 
@@ -75,7 +80,11 @@ let
 
       inventory = lib.mkOption {
         type = lib.types.listOf lib.types.str;
-        example = [ "rlaunch" "--json" "somehost" ];
+        example = [
+          "rlaunch"
+          "--json"
+          "somehost"
+        ];
         description = ''
           argv that prints this machine's applications as JSON on stdout. See the repository README
           for the contract; `rlaunch --json <host>` already emits it unmodified.
@@ -138,7 +147,12 @@ in
     folders = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "Terminals" "Editors" "Browsers" "Chat" ];
+      example = [
+        "Terminals"
+        "Editors"
+        "Browsers"
+        "Chat"
+      ];
       description = ''
         The rows, IN PRIORITY ORDER. These are the group labels the `inventory` command emits; a
         label it returns that is not listed here falls into the inbox rather than being dropped, so
@@ -153,7 +167,10 @@ in
     outputs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "DELL U4323QE" "eDP-1" ];
+      example = [
+        "DELL U4323QE"
+        "eDP-1"
+      ];
       description = ''
         Which screen to open on, in order of preference. Empty — the default — means outputs are
         equal and the compositor decides, which is the right default: it already knows which screen
@@ -179,33 +196,49 @@ in
     };
 
     subrows = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.listOf (lib.types.submodule {
-        options = {
-          name = lib.mkOption {
-            type = lib.types.str;
-            description = "The row's label. Short: it sits in a narrow column beside every row.";
-          };
-          apps = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [ ];
-            description = ''
-              Which applications belong on this row, matched case-insensitively as a SUBSTRING of
-              an application's id or display name -- `signal` catches `signal-desktop.desktop`
-              without anyone needing to know which spelling the package used.
+      type = lib.types.attrsOf (
+        lib.types.listOf (
+          lib.types.submodule {
+            options = {
+              name = lib.mkOption {
+                type = lib.types.str;
+                description = "The row's label. Short: it sits in a narrow column beside every row.";
+              };
+              apps = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = ''
+                  Which applications belong on this row, matched case-insensitively as a SUBSTRING of
+                  an application's id or display name -- `signal` catches `signal-desktop.desktop`
+                  without anyone needing to know which spelling the package used.
 
-              Declared here rather than dragged in one at a time, because two hundred applications
-              is not a drag-and-drop job, and because an arrangement that exists only in a state
-              file cannot be reviewed, copied to another machine, or explained. Dragging still
-              works and still wins: it writes to placement, which is applied after this.
-            '';
-          };
-        };
-      }));
+                  Declared here rather than dragged in one at a time, because two hundred applications
+                  is not a drag-and-drop job, and because an arrangement that exists only in a state
+                  file cannot be reviewed, copied to another machine, or explained. Dragging still
+                  works and still wins: it writes to placement, which is applied after this.
+                '';
+              };
+            };
+          }
+        )
+      );
       default = { };
       example = {
         Chat = [
-          { name = "biz"; apps = [ "teams" "zoom" ]; }
-          { name = "priv"; apps = [ "signal" "telegram" ]; }
+          {
+            name = "biz";
+            apps = [
+              "teams"
+              "zoom"
+            ];
+          }
+          {
+            name = "priv";
+            apps = [
+              "signal"
+              "telegram"
+            ];
+          }
         ];
       };
       description = ''
@@ -247,7 +280,9 @@ in
           rows = lib.mkOption {
             type = lib.types.attrsOf (lib.types.strMatching "(rail|[1-3]x[1-9][0-9]*)");
             default = { };
-            example = { "Code/term" = "1x6"; };
+            example = {
+              "Code/term" = "1x6";
+            };
             description = ''
               Optional one-line formatting guides keyed by the rendered row label. `1x6`, `2x5`,
               and `3x4` set an inline shape; content beyond that shape becomes a local horizontal
@@ -271,26 +306,64 @@ in
     theme = lib.mkOption {
       type = lib.types.submodule {
         options = {
-          ground = lib.mkOption { type = lib.types.str; default = "#0A0A0A"; };
-          surface = lib.mkOption { type = lib.types.str; default = "#0E0E0E"; };
-          fg = lib.mkOption { type = lib.types.str; default = "#F0F0F0"; };
-          muted = lib.mkOption { type = lib.types.str; default = "#999999"; };
-          dim = lib.mkOption { type = lib.types.str; default = "#444444"; };
-          accent = lib.mkOption { type = lib.types.str; default = "#22C55E"; };
-          error = lib.mkOption { type = lib.types.str; default = "#B91322"; };
-          border = lib.mkOption { type = lib.types.str; default = "#1C1C1C"; };
-          logo = lib.mkOption { type = lib.types.str; default = ""; };
-          icon_size = lib.mkOption { type = lib.types.ints.positive; default = 20; };
-          logo_size = lib.mkOption { type = lib.types.ints.positive; default = 28; };
-          width = lib.mkOption { type = lib.types.ints.positive; default = 560; };
+          ground = lib.mkOption {
+            type = lib.types.str;
+            default = "#0A0A0A";
+          };
+          surface = lib.mkOption {
+            type = lib.types.str;
+            default = "#0E0E0E";
+          };
+          fg = lib.mkOption {
+            type = lib.types.str;
+            default = "#F0F0F0";
+          };
+          muted = lib.mkOption {
+            type = lib.types.str;
+            default = "#999999";
+          };
+          dim = lib.mkOption {
+            type = lib.types.str;
+            default = "#444444";
+          };
+          accent = lib.mkOption {
+            type = lib.types.str;
+            default = "#22C55E";
+          };
+          error = lib.mkOption {
+            type = lib.types.str;
+            default = "#B91322";
+          };
+          border = lib.mkOption {
+            type = lib.types.str;
+            default = "#1C1C1C";
+          };
+          logo = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+          };
+          icon_size = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 20;
+          };
+          logo_size = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 28;
+          };
+          width = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 560;
+          };
           max_height_fraction = lib.mkOption {
-            type = lib.types.addCheck (lib.types.either lib.types.int lib.types.float)
-              (value: value > 0 && value <= 1);
+            type = lib.types.addCheck (lib.types.either lib.types.int lib.types.float) (
+              value: value > 0 && value <= 1
+            );
             default = 0.9;
           };
           max_width_fraction = lib.mkOption {
-            type = lib.types.addCheck (lib.types.either lib.types.int lib.types.float)
-              (value: value > 0 && value <= 1);
+            type = lib.types.addCheck (lib.types.either lib.types.int lib.types.float) (
+              value: value > 0 && value <= 1
+            );
             default = 0.9;
           };
         };
@@ -325,7 +398,10 @@ in
     };
 
     surface = lib.mkOption {
-      type = lib.types.enum [ "layer" "window" ];
+      type = lib.types.enum [
+        "layer"
+        "window"
+      ];
       default = "layer";
       description = "Layer-shell surface for normal use, or an ordinary window for debugging.";
     };
@@ -340,21 +416,25 @@ in
     };
 
     keys = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.nullOr (lib.types.enum [
-        "move-left"
-        "move-right"
-        "move-up"
-        "move-down"
-        "enter"
-        "launch-line"
-        "launch-cell"
-        "launch-selection"
-        "toggle-inside"
-        "go-outside"
-        "cancel"
-        "backspace"
-        "reset-visibility"
-      ]));
+      type = lib.types.attrsOf (
+        lib.types.nullOr (
+          lib.types.enum [
+            "move-left"
+            "move-right"
+            "move-up"
+            "move-down"
+            "enter"
+            "launch-line"
+            "launch-cell"
+            "launch-selection"
+            "toggle-inside"
+            "go-outside"
+            "cancel"
+            "backspace"
+            "reset-visibility"
+          ]
+        )
+      );
       default = { };
       example = {
         "ctrl+j" = "move-down";
@@ -371,7 +451,11 @@ in
     };
 
     keyboard = lib.mkOption {
-      type = lib.types.enum [ "exclusive" "ondemand" "none" ];
+      type = lib.types.enum [
+        "exclusive"
+        "ondemand"
+        "none"
+      ];
       default = "exclusive";
       description = ''
         How the launcher takes the keyboard.
@@ -392,7 +476,10 @@ in
     terminal = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "foot" "-e" ];
+      example = [
+        "foot"
+        "-e"
+      ];
       description = ''
         argv that wraps a program whose desktop entry declares `Terminal=true` — it draws no window
         of its own and must be given one.
@@ -416,15 +503,25 @@ in
       command = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default =
-          if cfg.package != null
-          then [ "${cfg.package}/bin/nixlaunch" "--daemon" ]
-          else [ "/usr/bin/nixlaunch" "--daemon" ];
+          if cfg.package != null then
+            [
+              "${cfg.package}/bin/nixlaunch"
+              "--daemon"
+            ]
+          else
+            [
+              "/usr/bin/nixlaunch"
+              "--daemon"
+            ];
         defaultText = lib.literalExpression ''
           if config.nixlaunch.package != null
           then [ "''${config.nixlaunch.package}/bin/nixlaunch" "--daemon" ]
           else [ "/usr/bin/nixlaunch" "--daemon" ]
         '';
-        example = [ "/opt/nixlaunch/bin/nixlaunch" "--daemon" ];
+        example = [
+          "/opt/nixlaunch/bin/nixlaunch"
+          "--daemon"
+        ];
         description = ''
           argv for the resident process.
 
@@ -467,9 +564,7 @@ in
       {
         assertion =
           let
-            tokens = lib.concatMap
-              (m: map lib.toLower ([ m.name ] ++ m.aliases))
-              cfg.machines;
+            tokens = lib.concatMap (m: map lib.toLower ([ m.name ] ++ m.aliases)) cfg.machines;
           in
           lib.length (lib.unique tokens) == lib.length tokens;
         message =
@@ -478,33 +573,34 @@ in
           + "one column unreachable by name.";
       }
       {
-        assertion = lib.all
-          (folder: folder != "Other" && lib.elem folder cfg.folders)
-          (lib.attrNames cfg.subrows);
+        assertion = lib.all (folder: folder != "Other" && lib.elem folder cfg.folders) (
+          lib.attrNames cfg.subrows
+        );
         message =
           "nixlaunch.subrows: every key must name a configured folder other than Other -- an "
           + "unknown key is otherwise silently discarded.";
       }
       {
         assertion = cfg.layout.max_inline_items <= cfg.layout.max_items_per_line * 3;
-        message =
-          "nixlaunch.layout.max_inline_items must fit within three lines at max_items_per_line.";
+        message = "nixlaunch.layout.max_inline_items must fit within three lines at max_items_per_line.";
       }
       {
-        assertion = lib.all
-          (row: lib.elem row (lib.concatMap
-            (folder:
-              (map (subrow: "${folder}/${subrow.name}") (cfg.subrows.${folder} or [ ]))
-              ++ [ folder ])
-            cfg.folders))
-          (lib.attrNames cfg.layout.rows);
-        message =
-          "nixlaunch.layout.rows: every override must name a rendered Folder/subrow or folder row.";
+        assertion = lib.all (
+          row:
+          lib.elem row (
+            lib.concatMap (
+              folder: (map (subrow: "${folder}/${subrow.name}") (cfg.subrows.${folder} or [ ])) ++ [ folder ]
+            ) cfg.folders
+          )
+        ) (lib.attrNames cfg.layout.rows);
+        message = "nixlaunch.layout.rows: every override must name a rendered Folder/subrow or folder row.";
       }
       {
         assertion =
-          let names = map (m: m.name) cfg.machines;
-          in lib.length (lib.unique names) == lib.length names;
+          let
+            names = map (m: m.name) cfg.machines;
+          in
+          lib.length (lib.unique names) == lib.length names;
         message =
           "nixlaunch.machines: names must be unique -- placements are keyed on the name, so two "
           + "columns sharing one would silently share the user's arrangement.";
@@ -571,11 +667,28 @@ in
     # schema, so anything that type-checks here serialises correctly by construction and there is
     # no second place for the two to disagree.
     xdg.configFile."nixlaunch/config.json".text = builtins.toJSON ({
-      inherit (cfg) folders subrows terminal keyboard surface exit_on_focus_loss keys theme layout
-        outputs;
-      machines = map
-        (m: { inherit (m) name aliases accent inventory inventory_timeout_ms launch; })
-        cfg.machines;
+      inherit (cfg)
+        folders
+        subrows
+        terminal
+        keyboard
+        surface
+        exit_on_focus_loss
+        keys
+        theme
+        layout
+        outputs
+        ;
+      machines = map (m: {
+        inherit (m)
+          name
+          aliases
+          accent
+          inventory
+          inventory_timeout_ms
+          launch
+          ;
+      }) cfg.machines;
     });
   };
 }

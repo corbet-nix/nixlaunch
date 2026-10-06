@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # package.nix — the build, kept separate from flake.nix so a consumer can `callPackage` it with
 # their own pkgs rather than being forced through this flake's nixpkgs pin.
-{ lib
-, stdenv
-, rustPlatform
-, pkg-config
-, gtk4
-, gtk4-layer-shell
-, wrapGAppsHook4
-, clippy
-, rustfmt
+{
+  lib,
+  stdenv,
+  rustPlatform,
+  pkg-config,
+  gtk4,
+  gtk4-layer-shell,
+  wrapGAppsHook4,
+  clippy,
+  rustfmt,
 }:
 
 rustPlatform.buildRustPackage {
@@ -22,9 +23,12 @@ rustPlatform.buildRustPackage {
     # Keep the store copy to the things that actually affect the build. Without this every
     # screenshot or scratch file in the working tree becomes part of the derivation's input hash,
     # and the package rebuilds because a note changed.
-    filter = path: type:
-      let base = baseNameOf path; in
-        !(lib.hasPrefix "." base || base == "target" || base == "result");
+    filter =
+      path: type:
+      let
+        base = baseNameOf path;
+      in
+      !(lib.hasPrefix "." base || base == "target" || base == "result");
   };
 
   cargoLock.lockFile = ./Cargo.lock;
@@ -33,9 +37,18 @@ rustPlatform.buildRustPackage {
   # work -- a GTK4 program launched without GSETTINGS_SCHEMA_DIR and the icon/theme paths set
   # starts and then fails at the first icon lookup, which looks like a broken icon theme rather
   # than a packaging mistake.
-  nativeBuildInputs = [ pkg-config wrapGAppsHook4 ];
-  nativeCheckInputs = [ clippy rustfmt ];
-  buildInputs = [ gtk4 gtk4-layer-shell ];
+  nativeBuildInputs = [
+    pkg-config
+    wrapGAppsHook4
+  ];
+  nativeCheckInputs = [
+    clippy
+    rustfmt
+  ];
+  buildInputs = [
+    gtk4
+    gtk4-layer-shell
+  ];
 
   # Keep style and linting in the SAME gate as the build. CI runs `nix flake check`; putting these
   # here means a green package has compiled, tested, formatted, and passed clippy rather than
@@ -81,7 +94,10 @@ rustPlatform.buildRustPackage {
       a script echoing fixed data in a test, without knowing the difference.
     '';
     homepage = "https://github.com/corbet-nix/nixlaunch";
-    license = [ lib.licenses.mit lib.licenses.asl20 ];
+    license = [
+      lib.licenses.mit
+      lib.licenses.asl20
+    ];
     mainProgram = "nixlaunch";
     platforms = lib.platforms.linux;
   };

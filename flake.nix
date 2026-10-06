@@ -19,9 +19,17 @@
     nixscroll.inputs.nixhost.url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git?allRefs=1";
   };
 
-  outputs = { self, nixpkgs, nixscroll }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixscroll,
+    }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" ];
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
@@ -44,19 +52,24 @@
         build = self.packages.${pkgs.stdenv.hostPlatform.system}.nixlaunch;
 
         # The module's own behaviour, evaluated -- see checks/module.nix for what and why.
-        module = import ./checks/module.nix { inherit pkgs; lib = pkgs.lib; };
+        module = import ./checks/module.nix {
+          inherit pkgs;
+          lib = pkgs.lib;
+        };
 
-        format = pkgs.runCommand "nixlaunch-nix-format"
-          {
-            nativeBuildInputs = [ pkgs.nixpkgs-fmt ];
-            src = ./.;
-          } ''
-          cp -r "$src" source
-          chmod -R u+w source
-          cd source
-          nixpkgs-fmt --check flake.nix package.nix home/nixlaunch.nix checks/module.nix
-          touch "$out"
-        '';
+        format =
+          pkgs.runCommand "nixlaunch-nix-format"
+            {
+              nativeBuildInputs = [ pkgs.nixfmt-rfc-style ];
+              src = ./.;
+            }
+            ''
+              cp -r "$src" source
+              chmod -R u+w source
+              cd source
+              nixfmt --check flake.nix package.nix home/nixlaunch.nix checks/module.nix
+              touch "$out"
+            '';
       });
 
       # AN APP, DELIBERATELY NOT A CHECK. It starts a compositor and a session bus, which a build
@@ -64,7 +77,8 @@
       # every builder pulling this from a cold cache for a fault in the harness rather than in
       # the program. It is run by the builder that has the store warm, on a machine with a real
       # /tmp: `nix run .#headless-session`.
-      apps = forAll (pkgs:
+      apps = forAll (
+        pkgs:
         let
           system = pkgs.stdenv.hostPlatform.system;
         in
@@ -72,10 +86,16 @@
           headless-session =
             let
               runner = pkgs.writeShellScriptBin "nixlaunch-headless-session" ''
-                export PATH=${nixpkgs.lib.makeBinPath [
-                  pkgs.bash pkgs.coreutils pkgs.dbus pkgs.python3 pkgs.wtype
-                  nixscroll.packages.${system}.scroll
-                ]}:$PATH
+                export PATH=${
+                  nixpkgs.lib.makeBinPath [
+                    pkgs.bash
+                    pkgs.coreutils
+                    pkgs.dbus
+                    pkgs.python3
+                    pkgs.wtype
+                    nixscroll.packages.${system}.scroll
+                  ]
+                }:$PATH
                 export DBUS_SESSION_CONF=${pkgs.dbus}/share/dbus-1/session.conf
                 exec ${pkgs.bash}/bin/bash ${./checks/headless-session.sh} \
                   ${self.packages.${system}.nixlaunch}/bin/nixlaunch \
@@ -86,8 +106,9 @@
               type = "app";
               program = "${runner}/bin/nixlaunch-headless-session";
             };
-        });
+        }
+      );
 
-      formatter = forAll (pkgs: pkgs.nixpkgs-fmt);
+      formatter = forAll (pkgs: pkgs.nixfmt-rfc-style);
     };
 }
