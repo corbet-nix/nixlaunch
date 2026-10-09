@@ -77,7 +77,7 @@
         "allRefs": true,
         "lastModified": 1785465092,
         "narHash": "sha256-p4X1w2Ru1xXAkgxdAfX+Hde879o86rjG/sD0rXprAmM=",
-        "rev": "50be92e4fd8367e76033aed1189b80e3683ba77a",
+        "rev": "f981649f204947d3a605df13c77fb913a2f70060",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       },
@@ -129,7 +129,7 @@
         "allRefs": true,
         "lastModified": 1786685288,
         "narHash": "sha256-iRBq8BbiHhDbLG/40gxvOUsx60dpZzOkQfasBnJjCXc=",
-        "rev": "8c1310a20c83d78610dc13f925b16f743f13077a",
+        "rev": "671a7989047303ff4caddc768c3cc6291c2c7b1d",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixscroll-corbet-ch.git"
       },
