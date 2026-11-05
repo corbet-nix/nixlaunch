@@ -26,7 +26,12 @@ jobs:
           fetch || { echo "local copy lacks ${{ github.sha }}, fetching from the forge" >&2; GIT_CONFIG_COUNT=0 fetch; }
           git checkout --quiet --force --detach FETCH_HEAD
           git clean --quiet -ffdx
-      - name: flake-check
+      # Build and check the runner's own system; every other system is EVALUATED only (srv has no aarch64 builder and no emulated builds are wanted, main 2026-11-05).
+      - name: flake-check (x86_64-linux, built)
         run: |
           set -eu
-          nix flake check --all-systems --keep-going --print-build-logs
+          nix flake check --keep-going --print-build-logs
+      - name: flake-check (all systems, evaluation only)
+        run: |
+          set -eu
+          nix flake check --all-systems --no-build --keep-going
