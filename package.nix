@@ -28,7 +28,16 @@ rustPlatform.buildRustPackage {
       let
         base = baseNameOf path;
       in
-      !(lib.hasPrefix "." base || base == "target" || base == "result");
+      !(
+        lib.hasPrefix "." base
+        || builtins.elem base [
+          "target"
+          "result"
+          "packaging"
+          "experiments"
+          "studies"
+        ]
+      );
   };
 
   cargoLock.lockFile = ./Cargo.lock;
