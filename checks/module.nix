@@ -236,6 +236,32 @@ let
       } != [ ]
     ) "an override for a row that cannot render would otherwise be accepted and silently ignored")
 
+    (check "layout override for the Other inbox row is accepted" (
+      failures {
+        nixlaunch.enable = true;
+        nixlaunch.folders = [ "Files" ];
+        nixlaunch.layout.rows.Other = "1x6";
+        nixlaunch.machines = [
+          {
+            name = "box";
+            inventory = [ "inv" ];
+          }
+        ];
+      } == [ ]
+    ) "folder_rows appends Other and forces it last, so the binary accepts an override for it")
+
+    (check "a whitespace-only machine name is refused" (
+      failures {
+        nixlaunch.enable = true;
+        nixlaunch.machines = [
+          {
+            name = "  ";
+            inventory = [ "inv" ];
+          }
+        ];
+      } != [ ]
+    ) "the binary rejects it at load, so the module must refuse it at eval")
+
     (check "daemon service renders the bounded lifecycle policy" (
       let
         service =

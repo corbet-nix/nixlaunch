@@ -590,10 +590,14 @@ in
           lib.elem row (
             lib.concatMap (
               folder: (map (subrow: "${folder}/${subrow.name}") (cfg.subrows.${folder} or [ ])) ++ [ folder ]
-            ) cfg.folders
+            ) (lib.filter (f: f != "Other") cfg.folders ++ [ "Other" ])
           )
         ) (lib.attrNames cfg.layout.rows);
         message = "nixlaunch.layout.rows: every override must name a rendered Folder/subrow or folder row.";
+      }
+      {
+        assertion = lib.all (m: lib.trim m.name != "") cfg.machines;
+        message = "nixlaunch.machines: names must not be empty or whitespace-only -- the binary rejects them at load.";
       }
       {
         assertion =
