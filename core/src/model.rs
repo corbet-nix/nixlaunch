@@ -691,21 +691,29 @@ impl State {
                 .get(&target_label)
                 .and_then(|ls| ls.iter().position(|l| l.apps().iter().any(|n| n == a)))
         });
+        // A visual line is presentation: it may span several STORED lines. The gap the pointer
+        // named is "before `before`", wherever that app is stored in the target folder, so resolve
+        // it in vector space rather than only inside the anchor's stored line.
+        let before_at = before.and_then(|b| {
+            folders.get(&target_label).and_then(|ls| {
+                ls.iter()
+                    .enumerate()
+                    .find_map(|(li, l)| l.apps().iter().position(|n| n == b).map(|ai| (li, ai)))
+            })
+        });
 
         let lines = folders.entry(target_label).or_default();
-        match target_line {
-            Some(li) => {
-                // An unfindable neighbour appends rather than panicking. It happens legitimately:
-                // `before` names what was rendered next, and that app may be filtered out of the
-                // stored line, or on a different one entirely.
-                let at = before
-                    .and_then(|b| lines[li].apps().iter().position(|n| n == b))
-                    .unwrap_or(lines[li].apps().len());
-                lines[li].apps_mut().insert(at, app.to_string());
+        match (before_at, target_line) {
+            (Some((li, ai)), _) => lines[li].apps_mut().insert(ai, app.to_string()),
+            // `before == None` (or an unfindable neighbour, e.g. filtered out): append to the
+            // anchor's stored line rather than panicking.
+            (None, Some(li)) => {
+                let end = lines[li].apps().len();
+                lines[li].apps_mut().insert(end, app.to_string());
             }
             // No anchor, or the line it named is gone: give the app a line of its own, which is
             // also what dropping on a cell's background means.
-            None => lines.push(StoredLine::Bare(vec![app.to_string()])),
+            (None, None) => lines.push(StoredLine::Bare(vec![app.to_string()])),
         }
 
         if self.placement_writable {
@@ -1554,6 +1562,28 @@ mod tests {
         s.place_app(0, "Bottles", 4, None, None); // 4 = Files
         assert!(s.machines[0].cells[6].is_empty(), "left the inbox");
         assert_eq!(s.machines[0].cells[4][0].apps[0].name, "Bottles");
+    }
+
+    /// A visual line can span several stored lines; the drop lands at the gap the pointer named,
+    /// not inside (or at the end of) the anchor's stored line.
+    #[test]
+    fn dropping_before_an_app_on_another_stored_line_lands_there() {
+        let mut s = state(vec![machine(
+            "m",
+            0,
+            vec![vec!["a", "b"], vec!["c", "d"], vec!["e", "f"]],
+        )]);
+        s.place_app(0, "x", 0, Some(&on(&["a", "b", "c", "d", "e"])), Some("e"));
+        let stored: Vec<Vec<String>> = s.placement["m"]["Terminals"]
+            .iter()
+            .map(|l| l.apps().to_vec())
+            .collect();
+        assert_eq!(
+            stored[2],
+            vec!["x", "e", "f"],
+            "inserted before e, in e's line"
+        );
+        assert_eq!(stored[0], vec!["a", "b"], "the anchor's line is untouched");
     }
 
     /// Dropping ON a line inserts INTO it, at the requested position -- this is appset building.
