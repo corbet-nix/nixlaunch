@@ -636,7 +636,7 @@ impl State {
     ///     be the fifth line in the placement -- every line whose apps all failed to match is
     ///     simply absent. Dropping onto a visible appset therefore joined a different one, and the
     ///     user had no way to see which.
-    ///   * The rendered grid is USAGE-ORDERED. `apply_usage` permutes lines by frecency, so even
+    ///   * The rendered grid is USAGE-ORDERED. `apply_usage` orders the apps by frecency, so even
     ///     with no query the on-screen order is not the stored order once anything has been
     ///     launched a few times.
     ///
@@ -1183,9 +1183,8 @@ pub fn launch_argv(machine: &Machine, app: &App, terminal: &[String]) -> Option<
 /// Order each cell by how often things are actually used -- WITHOUT sorting it.
 ///
 /// Two levels, both through the same significance gate, so nothing moves on noise:
-///   * items on a line, by their own score;
-///   * lines within a cell, by the sum of their apps -- an appset you start often should rise as
-///     a unit, since starting the line is one action;
+///   * the apps of a cell, as ONE vector by their own score (stored lines are not a visible
+///     unit, so they are not ordered as chunks); named lines stay blocks of their own;
 ///
 /// Folder order never participates. It is explicitly declared configuration and therefore part of
 /// the launcher's learnable spatial layout; statistics may arrange a folder's contents, not move
@@ -1194,23 +1193,34 @@ pub fn apply_usage(machines: &mut [Machine], u: &Usage, now: u64, z: f64, hl: f6
     for m in machines.iter_mut() {
         let name = m.name.clone();
         for cell in m.cells.iter_mut() {
-            for line in cell.iter_mut() {
-                usage::reorder_stable(
-                    &mut line.apps,
-                    |a| usage::score_of(u, &name, &a.id, now, hl),
-                    z,
-                );
+            let score = |a: &App| usage::score_of(u, &name, &a.id, now, hl);
+            // A stored line stopped being a user-visible unit when `reflow_vectors` began
+            // recomputing the visual lines, so order the VECTOR once, not the chunks. A named line
+            // is a block of its own (it keeps its place and membership); a run of unnamed lines
+            // is flattened, reordered through the significance gate, and written back across the
+            // existing line lengths.
+            let mut i = 0;
+            while i < cell.len() {
+                if cell[i].name.is_some() {
+                    usage::reorder_stable(&mut cell[i].apps, score, z);
+                    i += 1;
+                    continue;
+                }
+                let end = (i..cell.len())
+                    .find(|&j| cell[j].name.is_some())
+                    .unwrap_or(cell.len());
+                let lengths: Vec<usize> = cell[i..end].iter().map(|l| l.apps.len()).collect();
+                let mut flat: Vec<App> = cell[i..end]
+                    .iter_mut()
+                    .flat_map(|l| std::mem::take(&mut l.apps))
+                    .collect();
+                usage::reorder_stable(&mut flat, score, z);
+                let mut flat = flat.into_iter();
+                for (line, n) in cell[i..end].iter_mut().zip(lengths) {
+                    line.apps = flat.by_ref().take(n).collect();
+                }
+                i = end;
             }
-            usage::reorder_stable(
-                cell,
-                |l| {
-                    l.apps
-                        .iter()
-                        .map(|a| usage::score_of(u, &name, &a.id, now, hl))
-                        .sum::<f64>()
-                },
-                z,
-            );
         }
     }
 }
@@ -2568,5 +2578,75 @@ mod tests {
             "b",
             "clamped to the last real item"
         );
+    }
+
+    fn flat_ids(m: &Machine, cell: usize) -> Vec<String> {
+        m.cells[cell]
+            .iter()
+            .flat_map(|l| l.apps.iter().map(|a| a.id.clone()))
+            .collect()
+    }
+
+    fn used(app: &str, times: usize) -> Usage {
+        let mut u = Usage::new();
+        let now = crate::usage::now_secs();
+        for _ in 0..times {
+            crate::usage::record(&mut u, "m", app, now, 30.0);
+        }
+        u
+    }
+
+    /// Identical vectors with identical usage render identically, however the apps happen to be
+    /// split across stored lines.
+    #[test]
+    fn frecency_ignores_how_a_cell_is_split_into_stored_lines() {
+        let u = used("hot", 20);
+        let now = crate::usage::now_secs();
+        let mut x = vec![machine("m", 0, vec![vec!["a", "b"], vec!["c", "hot"]])];
+        let mut y = vec![machine("m", 0, vec![vec!["a", "b", "c"], vec!["hot"]])];
+        apply_usage(&mut x, &u, now, 2.0, 30.0);
+        apply_usage(&mut y, &u, now, 2.0, 30.0);
+        assert_eq!(flat_ids(&x[0], 0), flat_ids(&y[0], 0));
+        assert_eq!(flat_ids(&x[0], 0), vec!["hot", "a", "b", "c"]);
+        let lens: Vec<usize> = x[0].cells[0].iter().map(|l| l.apps.len()).collect();
+        assert_eq!(lens, vec![2, 2], "stored line lengths are kept");
+    }
+
+    /// No evidence, no movement; ties never swap.
+    #[test]
+    fn frecency_leaves_unused_and_tied_grids_alone() {
+        let now = crate::usage::now_secs();
+        let mut m = vec![machine("m", 0, vec![vec!["a", "b"], vec!["c", "d"]])];
+        apply_usage(&mut m, &Usage::new(), now, 2.0, 30.0);
+        assert_eq!(flat_ids(&m[0], 0), vec!["a", "b", "c", "d"]);
+        let mut u = used("c", 10);
+        for _ in 0..10 {
+            crate::usage::record(&mut u, "m", "d", now, 30.0);
+        }
+        apply_usage(&mut m, &u, now, 2.0, 30.0);
+        assert_eq!(
+            flat_ids(&m[0], 0),
+            vec!["c", "d", "a", "b"],
+            "tied c and d rise together and keep their declared order"
+        );
+    }
+
+    /// A named line is a block of its own: it keeps its place and its membership.
+    #[test]
+    fn frecency_keeps_named_lines_as_blocks() {
+        let u = used("z", 20);
+        let now = crate::usage::now_secs();
+        let mut m = vec![machine(
+            "m",
+            0,
+            vec![vec!["a", "b"], vec!["named1", "named2"], vec!["y", "z"]],
+        )];
+        m[0].cells[0][1].name = Some("row".into());
+        apply_usage(&mut m, &u, now, 2.0, 30.0);
+        assert_eq!(
+            flat_ids(&m[0], 0),
+            vec!["a", "b", "named1", "named2", "z", "y"]
+        );
+        assert_eq!(m[0].cells[0][1].name.as_deref(), Some("row"));
     }
 }
