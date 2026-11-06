@@ -74,7 +74,6 @@
         "system-manager": "system-manager"
       },
       "locked": {
-        "allRefs": true,
         "lastModified": 1785465092,
         "narHash": "sha256-p4X1w2Ru1xXAkgxdAfX+Hde879o86rjG/sD0rXprAmM=",
         "rev": "f981649f204947d3a605df13c77fb913a2f70060",
@@ -82,7 +81,6 @@
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       },
       "original": {
-        "allRefs": true,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       }
@@ -126,7 +124,6 @@
         "scroll-flake": "scroll-flake"
       },
       "locked": {
-        "allRefs": true,
         "lastModified": 1786685288,
         "narHash": "sha256-iRBq8BbiHhDbLG/40gxvOUsx60dpZzOkQfasBnJjCXc=",
         "rev": "671a7989047303ff4caddc768c3cc6291c2c7b1d",
@@ -134,7 +131,6 @@
         "url": "https://git.corbet.ch/corbet-nix/nixscroll-corbet-ch.git"
       },
       "original": {
-        "allRefs": true,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixscroll-corbet-ch.git"
       }
