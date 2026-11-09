@@ -20,9 +20,3 @@ nixlaunch-core = { path = "../../core" }
 # against cairo-rendered GTK would compare a GPU stack against a software one and call it a toolkit
 # difference, so this is the software renderer against the software renderer.
 iced = { version = "0.13", default-features = false, features = ["tiny-skia"] }
-
-# Matching the shipping profile, or the comparison measures build settings rather than toolkits.
-[profile.release]
-lto = "fat"
-codegen-units = 1
-strip = true

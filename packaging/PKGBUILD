@@ -62,14 +62,14 @@ build() {
   # searching for the obvious name reports the library as absent when it is installed, headers and
   # all, and that mistake cost real time here.
   export PKG_CONFIG_PATH="/usr/lib/pkgconfig:${PKG_CONFIG_PATH}"
-  cargo build --frozen --release --all-features
+  cargo build --frozen --release --config .cargo/release-profile.toml --all-features
 }
 
 check() {
   cd "$_srcdir"
   export RUSTUP_TOOLCHAIN=stable
   # The suite is pure model and cache logic -- no display needed, and none available in a chroot.
-  cargo test --frozen --release
+  cargo test --frozen --release --config .cargo/release-profile.toml
 }
 
 package() {

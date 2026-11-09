@@ -28,7 +28,11 @@ rustPlatform.buildRustPackage {
       let
         base = baseNameOf path;
       in
-      !(
+      # The release profile travels as cargo config, passed explicitly by the
+      # release builds below: it must be in the store copy even though
+      # dot-dirs are otherwise excluded.
+      base == ".cargo"
+      || !(
         lib.hasPrefix "." base
         || builtins.elem base [
           "target"
@@ -41,6 +45,18 @@ rustPlatform.buildRustPackage {
   };
 
   cargoLock.lockFile = ./Cargo.lock;
+
+  # Rule 2: no [profile.*] tables in manifests. The release tuning lives in
+  # .cargo/release-profile.toml (kept in the store copy by the src filter
+  # below) and is passed explicitly to every release-mode cargo invocation.
+  cargoBuildFlags = [
+    "--config"
+    ".cargo/release-profile.toml"
+  ];
+  cargoTestFlags = [
+    "--config"
+    ".cargo/release-profile.toml"
+  ];
 
   # pkg-config finds gtk4/gtk4-layer-shell at build time; wrapGAppsHook4 is what makes the RUNTIME
   # work -- a GTK4 program launched without GSETTINGS_SCHEMA_DIR and the icon/theme paths set
@@ -65,6 +81,7 @@ rustPlatform.buildRustPackage {
   postCheck = ''
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --all-features --profile release \
+      --config .cargo/release-profile.toml \
       --target ${stdenv.targetPlatform.rust.rustcTargetSpec} --offline -- -D warnings
   '';
 
