@@ -13,10 +13,7 @@
   rustfmt,
 }:
 
-rustPlatform.buildRustPackage {
-  pname = "nixlaunch";
-  version = "0.1.0";
-
+let
   src = builtins.path {
     path = ./.;
     name = "nixlaunch-src";
@@ -44,18 +41,34 @@ rustPlatform.buildRustPackage {
       );
   };
 
+  # Absolute store path, not a relative one: cargo-auditable (the auditable
+  # wrapper rustPlatform builds with) re-runs `cargo metadata` from each
+  # crate's own directory (CARGO_MANIFEST_DIR, e.g. gtk/ for the GTK shell)
+  # while forwarding our --config verbatim. A relative path only resolves
+  # for the top-level invocation from the source root; the forwarded one
+  # from a crate directory dies with "failed to parse value from --config
+  # argument ... as a dotted key expression".
+  releaseConfig = "${src}/.cargo/release-profile.toml";
+in
+
+rustPlatform.buildRustPackage {
+  pname = "nixlaunch";
+  version = "0.1.0";
+
+  inherit src;
+
   cargoLock.lockFile = ./Cargo.lock;
 
   # Rule 2: no [profile.*] tables in manifests. The release tuning lives in
   # .cargo/release-profile.toml (kept in the store copy by the src filter
-  # below) and is passed explicitly to every release-mode cargo invocation.
+  # above) and is passed explicitly to every release-mode cargo invocation.
   cargoBuildFlags = [
     "--config"
-    ".cargo/release-profile.toml"
+    releaseConfig
   ];
   cargoTestFlags = [
     "--config"
-    ".cargo/release-profile.toml"
+    releaseConfig
   ];
 
   # pkg-config finds gtk4/gtk4-layer-shell at build time; wrapGAppsHook4 is what makes the RUNTIME
@@ -81,7 +94,7 @@ rustPlatform.buildRustPackage {
   postCheck = ''
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --all-features --profile release \
-      --config .cargo/release-profile.toml \
+      --config ${releaseConfig} \
       --target ${stdenv.targetPlatform.rust.rustcTargetSpec} --offline -- -D warnings
   '';
 
