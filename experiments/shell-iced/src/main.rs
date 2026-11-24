@@ -109,7 +109,9 @@ fn inventory(mc: &config::MachineConfig, rows: &[String], layout: &config::Layou
 }
 
 fn main() -> iced::Result {
-    iced::run("nixlaunch shell probe", Probe::update, Probe::view).map(|_| ())
+    iced::application(Probe::default, Probe::update, Probe::view)
+        .title("nixlaunch shell probe")
+        .run()
 }
 
 impl Default for Probe {
