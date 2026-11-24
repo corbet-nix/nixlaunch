@@ -1,30 +1,13 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 {
-  description = "A Wayland launcher whose layout is a matrix: machines across, folders down, appsets within";
+  description = "Home Manager values module for the cbar launcher (the launcher code lives in cbar)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-
-    # THE COMPOSITOR THIS IS TESTED AGAINST, and it is an input rather than a dependency: nothing
-    # here links against it and the package does not need it. `checks/headless-session.sh` runs the
-    # launcher inside a real compositor on the headless backend, because every hard bug this program
-    # has had was in how it talks to one -- which output it maps on, what size it asks for, how many
-    # times it resizes getting there -- and none of that is reachable from a unit test.
-    #
-    # Scroll specifically, not a more common wlroots compositor, because the behaviour under test IS
-    # the compositor's: the exclusive-keyboard workaround in main.rs exists because of sway-fork
-    # `arrange_layers` semantics, and the resize storm the check guards against was driven by how
-    # `enter-monitor` is delivered. Testing against a sibling implementation would test the wrong one.
-    nixscroll.url = "git+https://git.corbet.ch/corbet-nix/nixscroll-corbet-ch.git";
-    nixscroll.inputs.nixhost.url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git";
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      nixscroll,
-    }:
+    { self, nixpkgs }:
     let
       systems = [
         "x86_64-linux"
@@ -33,24 +16,15 @@
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
-      packages = forAll (pkgs: {
-        nixlaunch = pkgs.callPackage ./package.nix { };
-        default = self.packages.${pkgs.stdenv.hostPlatform.system}.nixlaunch;
-      });
-
       # The module takes `pkgs` from the consumer's own home-manager tree, not from this flake's
-      # nixpkgs pin -- it installs at most the package a host explicitly hands it, so pinning a
-      # second nixpkgs through here would only make a host's closure larger without changing what
-      # it gets.
+      # nixpkgs pin. It installs at most the package a host explicitly hands it (none by default:
+      # the launcher is cbar's).
       homeManagerModules = rec {
         nixlaunch = ./home/nixlaunch.nix;
         default = nixlaunch;
       };
 
       checks = forAll (pkgs: {
-        # `cargo test` runs as the package's own checkPhase, so building this IS running the suite.
-        build = self.packages.${pkgs.stdenv.hostPlatform.system}.nixlaunch;
-
         # The module's own behaviour, evaluated -- see checks/module.nix for what and why.
         module = import ./checks/module.nix {
           inherit pkgs;
@@ -67,83 +41,9 @@
               cp -r "$src" source
               chmod -R u+w source
               cd source
-              nixfmt --check flake.nix package.nix home/nixlaunch.nix checks/module.nix
+              nixfmt --check flake.nix home/nixlaunch.nix checks/module.nix
               touch "$out"
             '';
-      });
-
-      # AN APP, DELIBERATELY NOT A CHECK. It starts a compositor and a session bus, which a build
-      # sandbox is a poor and flaky home for -- and a flaky entry in `nix flake check` would punish
-      # every builder pulling this from a cold cache for a fault in the harness rather than in
-      # the program. It is run by the builder that has the store warm, on a machine with a real
-      # /tmp: `nix run .#headless-session`.
-      apps = forAll (
-        pkgs:
-        let
-          system = pkgs.stdenv.hostPlatform.system;
-        in
-        nixpkgs.lib.optionalAttrs (nixscroll.packages ? ${system}) {
-          headless-session =
-            let
-              runner = pkgs.writeShellScriptBin "nixlaunch-headless-session" ''
-                export PATH=${
-                  nixpkgs.lib.makeBinPath [
-                    pkgs.bash
-                    pkgs.coreutils
-                    pkgs.dbus
-                    pkgs.python3
-                    pkgs.wtype
-                    nixscroll.packages.${system}.scroll
-                  ]
-                }:$PATH
-                export DBUS_SESSION_CONF=${pkgs.dbus}/share/dbus-1/session.conf
-                exec ${pkgs.bash}/bin/bash ${./checks/headless-session.sh} \
-                  ${self.packages.${system}.nixlaunch}/bin/nixlaunch \
-                  ${nixscroll.packages.${system}.scroll}/bin/scroll "$@"
-              '';
-            in
-            {
-              type = "app";
-              program = "${runner}/bin/nixlaunch-headless-session";
-            };
-        }
-      );
-
-      # The shell `nix develop` gives, spelled out. Without a `devShells.default` Nix falls back to
-      # the package's own build environment, and in that environment stdenv sets up for an `$out`
-      # that a shell never has.
-      #
-      # RUNPATH of everything linked here: a binary has to start without LD_LIBRARY_PATH (env -i, a
-      # child with a cleared environment), and it must not name a directory that does not exist.
-      #
-      #  - NIX_NO_SELF_RPATH: `nix develop` points `$out` at ./outputs/out, which is never built.
-      #    stdenv would still put `-rpath $out/lib` into NIX_LDFLAGS, so every binary linked here
-      #    carried that dead RUNPATH entry.
-      #  - The nix ld wrapper used to add a real rpath for every library a link uses. The link
-      #    driver on our workstations (wild-cc, or mold through COMPILER_PATH) does not pass
-      #    through that wrapper, but it does receive NIX_LDFLAGS. The hook therefore names the
-      #    directory of every library the linker can find (each -L store directory) and of the
-      #    compiler runtime (libgcc_s) itself, the same rule as ccid's check-shell.
-      devShells = forAll (pkgs: {
-        default = pkgs.mkShell {
-          inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.nixlaunch ];
-          NIX_NO_SELF_RPATH = true;
-          shellHook = ''
-            _rpath_flags=""
-            for _flag in $NIX_LDFLAGS; do
-              case "$_flag" in
-                -L${builtins.storeDir}/*)
-                  case " $_rpath_flags " in
-                    *" -rpath ''${_flag#-L} "*) ;;
-                    *) _rpath_flags="$_rpath_flags -rpath ''${_flag#-L}" ;;
-                  esac
-                  ;;
-              esac
-            done
-            export NIX_LDFLAGS="-rpath ${pkgs.lib.getLib pkgs.stdenv.cc.cc}/lib$_rpath_flags $NIX_LDFLAGS"
-            unset _rpath_flags _flag
-          '';
-        };
       });
 
       formatter = forAll (pkgs: pkgs.nixfmt-rfc-style);

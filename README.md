@@ -1,5 +1,12 @@
 # nixlaunch
 
+> **This repository only deploys.** The launcher itself lives in
+> [cbar](https://git.corbet.ch/corbet-fsl/cbar) (`launcher-core`, `launcher-gtk`, `launch-service`),
+> where it runs as the resident `cbar launcher` window. What stays here is the Home Manager module
+> (`homeManagerModules.nixlaunch`) that holds the launcher's configuration values. The code and the
+> standalone `nixlaunch` binary were removed; git history keeps them. The text below describes the
+> launcher's behaviour, which cbar implements.
+
 **A launcher whose layout is a matrix: machines across, folders down, appsets within.**
 
 Every other Wayland launcher is a search box over one list. That shape has a consequence people

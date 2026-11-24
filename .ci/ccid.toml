@@ -18,11 +18,6 @@ mode = "list"
 kind = "nix"
 mode = "all-systems"
 
-[checks.headless]
-kind = "commands"
-cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
-commands = [["nix", "run", ".#headless-session"]]
-
 # Pre-existing nix checks above preserved verbatim; Crow job wiring appended below.
 
 [render]
@@ -30,7 +25,7 @@ render_schema = 2
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
-checks = ["native", "list", "headless"]
+checks = ["native", "list"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
 

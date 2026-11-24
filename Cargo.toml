@@ -1,8 +1,0 @@
-# One core, many shells.
-#
-# `core` is the launcher itself and imports no toolkit; `gtk` is one way of drawing it. A second
-# shell -- a portable toolkit, or AppKit on macOS, where there is no layer shell at all -- is then
-# a new member here rather than a fork of everything.
-[workspace]
-members = ["core", "gtk"]
-resolver = "3"
