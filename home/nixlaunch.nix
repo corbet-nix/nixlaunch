@@ -168,7 +168,7 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       example = [
-        "DELL U4323QE"
+        "EX-MON-1"
         "eDP-1"
       ];
       description = ''
@@ -182,7 +182,7 @@ in
         happened to hold focus.
 
         Each entry is matched case-insensitively against a monitor's connector (`DP-1`,
-        `HDMI-A-1`), its model (`DELL U4323QE`), and `manufacturer model` joined. The first entry
+        `HDMI-A-1`), its model (`EX-MON-1`), and `manufacturer model` joined. The first entry
         matching a connected monitor wins; entries naming nothing currently attached are skipped,
         and a list matching nothing falls back to the compositor's choice — so a laptop that is
         sometimes docked names the dock's screen first and needs no second configuration for the

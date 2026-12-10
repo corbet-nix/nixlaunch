@@ -203,7 +203,7 @@ screen beside a small vertical one, where the launcher belongs on the large one 
 whatever happened to hold focus.
 
 ```nix
-nixlaunch.outputs = [ "DELL U4323QE" "eDP-1" ];   # first one attached wins
+nixlaunch.outputs = [ "EX-MON-1" "eDP-1" ];   # first one attached wins
 ```
 
 Entries match case-insensitively against a monitor's connector (`DP-1`, `HDMI-A-1`), its model, and
